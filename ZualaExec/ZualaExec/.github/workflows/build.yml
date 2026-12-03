@@ -1,0 +1,50 @@
+name: Build Zuala Executor
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Create build folder
+        run: mkdir build
+        shell: cmd
+
+      - name: Build payload.dll
+        run: |
+          cl /nologo /LD /EHsc /O2 /std:c++17 ^
+             src\payload.cpp ^
+             /Fe:build\payload.dll ^
+             /link kernel32.lib user32.lib Psapi.lib
+        shell: cmd
+
+      - name: Compile resource (embeds payload.dll)
+        run: rc /fo build\payload.res src\payload.rc
+        shell: cmd
+
+      - name: Build loader.exe (GUI + embedded DLL)
+        run: |
+          cl /nologo /EHsc /O2 /std:c++17 ^
+             src\loader.cpp build\payload.res ^
+             /Fe:build\loader.exe ^
+             /link kernel32.lib ntdll.lib user32.lib gdi32.lib comctl32.lib ^
+             /SUBSYSTEM:WINDOWS
+        shell: cmd
+
+      - name: Upload loader.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZualaExecutor
+          path: build\loader.exe
+          retention-days: 90

@@ -1,0 +1,6 @@
+// payload.rc — embeds payload.dll inside loader.exe
+// GitHub Actions builds payload.dll first, then this gets compiled by rc.exe
+
+#define PAYLOAD_DLL 1
+
+PAYLOAD_DLL RCDATA "..\\build\\payload.dll"
